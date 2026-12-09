@@ -1,9 +1,7 @@
 import { useState } from "react";
+import "./ChatWidget.css";
 
 const API = (import.meta.env.VITE_API_URL || "http://localhost:8000") + "/chat";
-const box = { position: "fixed", right: 16, bottom: 16, zIndex: 50 };
-const panel = { width: "min(340px, calc(100vw - 32px))", background: "#fff", color: "#14261d",
-  border: "2px solid #0b6b43", borderRadius: 12, padding: 12 };
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
@@ -34,41 +32,46 @@ export default function ChatWidget() {
     setBusy(false);
   }
 
-  if (!open) return <button style={box} onClick={() => setOpen(true)}>Ask RentNaija</button>;
+  if (!open) return <button className="rn-launch" onClick={() => setOpen(true)}>💬 Ask RentNaija</button>;
   return (
-    <section style={{ ...box, ...panel }} aria-label="RentNaija assistant">
-      <button onClick={() => setOpen(false)}>Close</button>
+    <section className="rn-panel" aria-label="RentNaija assistant">
+      <div className="rn-head">
+        <strong>RentNaija Assistant</strong>
+        <button className="rn-x" onClick={() => setOpen(false)} aria-label="Close chat">×</button>
+      </div>
       {!agreed ? (
-        <>
-          <p>This is an AI assistant. Messages are sent to Google’s Gemini service, which may process them outside Nigeria and use them to improve its products.
-             Don’t type personal or payment details.</p>
-          <button onClick={() => setAgreed(true)}>I agree, start chat</button>
-        </>
+        <div className="rn-notice">
+          <p><strong>Before you chat</strong></p>
+          <p>This is an AI assistant. It can make mistakes and does not give legal advice.</p>
+          <p>Your messages go to Google’s Gemini service, which may process them outside
+             Nigeria and use them to improve its products. Please don’t type personal or payment details.</p>
+          <button className="rn-btn" onClick={() => setAgreed(true)}>I understand, start chat</button>
+        </div>
       ) : (
         <>
-          <div style={{ maxHeight: "50vh", overflowY: "auto" }} aria-live="polite">
-            <p>Try: “2 bedroom flat in Yaba under 1 million a year”</p>
+          <div className="rn-body" aria-live="polite">
+            {items.length === 0 && <p className="rn-hint">Try: “2 bedroom flat in Yaba under 1 million a year”</p>}
             {items.map((m, i) => (
               <div key={i}>
-                <p style={{ whiteSpace: "pre-wrap" }}>
-                  <strong>{m.role === "user" ? "You" : "Assistant"}:</strong> {m.content}</p>
+                <div className={"rn-msg " + (m.role === "user" ? "rn-user" : "rn-bot")}>{m.content}</div>
                 {m.listings?.map((l) => (
-                  <article key={l.property_id} style={{ borderTop: "1px solid #ccc" }}>
-                    <strong>{l.title}</strong>
+                  <article className="rn-card" key={l.property_id}>
+                    <h4>{l.title}</h4>
                     <div>{l.area}, {l.lga}</div>
-                    <div>₦{Number(l.rent_amount).toLocaleString()} per {l.rent_period}</div>
+                    <div className="rn-price">₦{Number(l.rent_amount).toLocaleString()} per {l.rent_period}</div>
                     <div>Extra fees: {typeof l.extra_fees === "string"
                       ? l.extra_fees : JSON.stringify(l.extra_fees)}</div>
                   </article>
                 ))}
               </div>
             ))}
+            {busy && <p className="rn-hint">Searching…</p>}
+            {error && <p className="rn-err" role="alert">{error}</p>}
           </div>
-          {error && <p role="alert">{error}</p>}
-          <form onSubmit={send}>
-            <input aria-label="Message" value={text} maxLength={500}
+          <form className="rn-form" onSubmit={send}>
+            <input aria-label="Message" value={text} maxLength={500} placeholder="Type your message"
               onChange={(e) => setText(e.target.value)} />
-            <button disabled={busy}>{busy ? "Sending…" : "Send"}</button>
+            <button className="rn-btn" disabled={busy}>Send</button>
           </form>
         </>
       )}
